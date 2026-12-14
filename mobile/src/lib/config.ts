@@ -13,7 +13,16 @@ function devApiUrl(): string {
   return `http://${host ?? 'localhost'}:${DEV_API_PORT}`;
 }
 
-/** Base URL of the Netlify site serving /api. Set EXPO_PUBLIC_API_URL for builds (see eas.json). */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (__DEV__ ? devApiUrl() : '')).replace(/\/$/, '');
+/**
+ * Without EXPO_PUBLIC_API_URL: dev talks to the local `netlify dev`, and a production web build (the
+ * shareable preview, `npm run preview:deploy`) talks to the Netlify site serving it.
+ */
+function defaultApiUrl(): string {
+  if (__DEV__) return devApiUrl();
+  return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : '';
+}
+
+/** Base URL of the Netlify site serving /api. Set EXPO_PUBLIC_API_URL for native builds (see eas.json). */
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || defaultApiUrl()).replace(/\/$/, '');
 
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';

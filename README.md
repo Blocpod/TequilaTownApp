@@ -104,6 +104,22 @@ Without `EXPO_PUBLIC_API_URL`, development builds talk to port 8888 on the machi
 
 3. Point the app at it: set `EXPO_PUBLIC_API_URL` in `mobile/eas.json` (`build.base.env`).
 
+## Shareable web preview
+
+A browser version of the app for teammates to click through, no install or account needed:
+**https://tequila-town-preview.netlify.app** (its own Netlify site with its own storage, so nothing
+there touches the real backend; kept out of search engines).
+
+```bash
+npm run preview:deploy   # build the web app into preview/dist and deploy it with the API functions
+npm run preview:build    # build only
+```
+
+The site needs `JWT_SECRET` and `QR_SIGNING_SECRET` (set once with `netlify env:set`; printed venue QR
+codes will not scan there). AI features run through Netlify's AI Gateway, which supplies the OpenRouter
+key automatically and draws on the account's Netlify credits. Phone-only features (haptics, the native
+date wheel) behave like their web equivalents.
+
 ## Ship to the App Store & Google Play
 
 ```bash

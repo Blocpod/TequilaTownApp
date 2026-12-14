@@ -6,3 +6,6 @@ node_modules/
 # Output of `npm run qr` (signed venue QR sheets — treat as sensitive print artwork)
 qr-codes/
 *.log
+
+# Web preview build output (npm run preview:build)
+preview/dist/

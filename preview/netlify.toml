@@ -1,0 +1,15 @@
+# Shareable web preview: the app's web build plus the same API functions, on its own Netlify site
+# (its own Blobs storage, so test data never mixes with the real backend). Deliberately separate from
+# the root netlify.toml, whose strict CSP for the static legal pages would block the app's scripts.
+#
+#   npm run preview:deploy     (build: scripts/build-preview.mjs, headers/redirects: written into dist/)
+# The functions folder is passed on the deploy command (--functions ../netlify/functions): Netlify only
+# accepts a configured functions folder inside the directory this file lives in.
+[build]
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  node_bundler = "esbuild"

@@ -14,7 +14,9 @@
     "assets": "node scripts/optimize-assets.mjs",
     "qr": "node scripts/generate-qr-codes.mjs",
     "bottles": "node scripts/import-bottles.mjs",
-    "bottle-images": "node scripts/optimize-bottle-images.mjs"
+    "bottle-images": "node scripts/optimize-bottle-images.mjs",
+    "preview:build": "node scripts/build-preview.mjs",
+    "preview:deploy": "node scripts/build-preview.mjs && cd preview && npx --yes netlify-cli@27 deploy --prod --no-build --dir dist --functions ../netlify/functions --site tequila-town-preview"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.4",
