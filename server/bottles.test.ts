@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bottleBrands, bottleFilters, bottleRecords, defaultBottleSize, isCollectorBottle, matchBottles } from '../shared/content/bottles';
 import { bottleProducts, fromPrice, priceFor, productById, shopProducts, type ShopProduct } from '../shared/content/shop';
@@ -12,6 +14,18 @@ describe('bottle catalog', () => {
       expect(bottleBrands[b.brand], b.id).toBeDefined();
       expect(bottleFilters.some((f) => f.id === b.category), b.id).toBe(true);
       for (const url of [b.image, ...b.sizes.map((s) => s.image).filter(Boolean)]) expect(url, b.id).toMatch(/^https:\/\/images\.salsify\.com\/image\/upload\/[\w\-/]+\.(png|jpg)$/);
+    }
+  });
+
+  it('ships an optimized, bundled photo for every bottle image', () => {
+    const map = readFileSync(join(__dirname, '../mobile/src/features/shop/bottle-images.generated.ts'), 'utf8');
+    const bundled = new Map([...map.matchAll(/"(\w+)": \{ asset: require\('\.\.\/\.\.\/\.\.\/assets\/bottles\/(\w+\.webp)'\)/g)].map((m) => [m[1], m[2]]));
+    const urls = new Set(bottleRecords.flatMap((b) => [b.image, ...b.sizes.map((s) => s.image)]).filter((u): u is string => !!u));
+    for (const url of urls) {
+      const id = url.slice(url.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
+      const file = bundled.get(id);
+      expect(file, `${url} is not optimized yet: run npm run bottle-images`).toBeDefined();
+      expect(existsSync(join(__dirname, '../mobile/assets/bottles', file!)), file).toBe(true);
     }
   });
 

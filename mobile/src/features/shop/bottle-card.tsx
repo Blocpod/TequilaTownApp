@@ -39,7 +39,7 @@ export function BottleCard({ product, width }: { product: ShopProduct; width: nu
       radius={radii.md}
       offset={3}
     >
-      <BottleArt bottle={b} style={{ height: Math.round(width * 1.24) }} inset={{ top: 8, bottom: 14, side: 6 }} transition={0} />
+      <BottleArt bottle={b} style={{ height: Math.round(width * 1.24) }} inset={{ top: 18, bottom: 16, side: 14 }} transition={0} />
       {b.limited || b.gift ? (
         <Tag
           label={b.limited ? 'Limited' : 'Gift set'}

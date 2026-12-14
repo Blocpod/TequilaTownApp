@@ -121,7 +121,7 @@ export function CollectorShelf({ items }: { items: ShopProduct[] }) {
               offset={3}
               style={{ width: 166 }}
             >
-              <BottleArt bottle={{ ...b, category: 'extra-anejo' }} style={{ height: 196 }} inset={{ top: 10, bottom: 14, side: 8 }} transition={0} />
+              <BottleArt bottle={{ ...b, category: 'extra-anejo' }} style={{ height: 196 }} inset={{ top: 20, bottom: 16, side: 16 }} transition={0} />
               <View style={{ padding: 10, gap: 2, borderTopWidth: 1, borderColor: 'rgba(242,165,65,0.35)' }}>
                 <Text variant="label" color={colors.sun} numberOfLines={1} style={{ fontSize: 9.5, letterSpacing: 0.9 }}>
                   {bottleBrands[b.brand].name}

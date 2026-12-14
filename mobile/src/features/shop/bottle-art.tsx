@@ -6,6 +6,8 @@ import { bottleImageFor, type BottleCategory, type BottleRecord } from '@shared/
 
 import { colors } from '@/theme/tokens';
 
+import { bottleImages } from './bottle-images.generated';
+
 type Look = { bg: readonly [string, string]; halo: string; floor: string; dark?: boolean };
 
 /** Studio backdrop per shelf: each style of tequila gets the color of what's in the glass. */
@@ -21,7 +23,15 @@ export const bottleLook: Record<BottleCategory, Look> = {
   mixers: { bg: ['#F6F3DE', '#DDE3B6'], halo: 'rgba(255,255,255,0.75)', floor: 'rgba(79,122,94,0.22)' },
 };
 
-export const bottleImageSource = (b: BottleRecord, size?: string) => ({ uri: bottleImageFor(b, size) });
+/**
+ * Bottle photos ship inside the app (trimmed WebP, ~45 KB each, see scripts/optimize-bottle-images.mjs),
+ * so the shop never waits on the network. A photo the optimizer hasn't seen yet falls back to the CDN.
+ */
+export function bottleImageSource(b: BottleRecord, size?: string) {
+  const url = bottleImageFor(b, size);
+  const id = url.slice(url.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
+  return bottleImages[id]?.asset ?? { uri: url };
+}
 
 type Props = {
   bottle: BottleRecord;
@@ -35,7 +45,7 @@ type Props = {
 };
 
 /** A bottle cut-out lit on a tinted studio sweep with a soft halo and floor shadow. */
-export function BottleArt({ bottle, size, style, inset = { top: 14, bottom: 16 }, priority = 'normal', transition = 200 }: Props) {
+export function BottleArt({ bottle, size, style, inset = { top: 16, bottom: 16 }, priority = 'normal', transition = 160 }: Props) {
   const look = bottleLook[bottle.category];
   const side = inset.side ?? 10;
   const imageStyle: ImageStyle = { position: 'absolute', top: inset.top, bottom: inset.bottom, left: side, right: side };
@@ -45,7 +55,7 @@ export function BottleArt({ bottle, size, style, inset = { top: 14, bottom: 16 }
       <View style={[styles.haloBox, { top: inset.top, bottom: inset.bottom }]} pointerEvents="none">
         <View style={[styles.halo, { backgroundColor: look.halo }]} />
       </View>
-      <View style={[styles.floor, { backgroundColor: look.floor, bottom: Math.max(4, inset.bottom - 4) }]} pointerEvents="none" />
+      <View style={[styles.floor, { backgroundColor: look.floor, bottom: Math.max(2, inset.bottom - 5) }]} pointerEvents="none" />
       <Image
         source={bottleImageSource(bottle, size)}
         style={imageStyle}

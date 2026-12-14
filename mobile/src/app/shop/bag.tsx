@@ -92,7 +92,7 @@ export default function Bag() {
               <Animated.View key={`${l.productId}-${l.size ?? ''}`} entering={FadeInDown.delay(i * 40).springify()} layout={LinearTransition.springify()}>
                 <PrintCard offset={3} contentStyle={styles.line}>
                   {l.product.bottle ? (
-                    <BottleArt bottle={l.product.bottle} size={l.size} style={styles.img} inset={{ top: 6, bottom: 6, side: 4 }} transition={0} />
+                    <BottleArt bottle={l.product.bottle} size={l.size} style={styles.img} inset={{ top: 8, bottom: 8, side: 8 }} transition={0} />
                   ) : (
                     <Image source={artFor(l.product.image).source} style={styles.img} contentFit="cover" />
                   )}

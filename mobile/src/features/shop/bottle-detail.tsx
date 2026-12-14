@@ -71,7 +71,7 @@ export function BottleDetail({ product }: { product: ShopProduct }) {
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: insets.bottom + 48 }} showsVerticalScrollIndicator={false}>
         <View style={{ height: HERO, overflow: 'hidden' }}>
           <Animated.View style={[StyleSheet.absoluteFill, heroStyle]}>
-            <BottleArt bottle={b} size={size} style={StyleSheet.absoluteFill} inset={{ top: insets.top + 70, bottom: 58, side: 40 }} priority="high" transition={260} />
+            <BottleArt bottle={b} size={size} style={StyleSheet.absoluteFill} inset={{ top: insets.top + 78, bottom: 62, side: 48 }} priority="high" transition={260} />
           </Animated.View>
           <LinearGradient colors={['rgba(18,14,12,0.28)', 'rgba(18,14,12,0)']} style={[StyleSheet.absoluteFill, { bottom: HERO - insets.top - 90 }]} />
           <LinearGradient colors={['rgba(243,233,210,0)', colors.paper]} style={[StyleSheet.absoluteFill, { top: HERO - 70 }]} />
