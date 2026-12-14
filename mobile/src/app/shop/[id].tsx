@@ -16,14 +16,21 @@ import { EmptyState } from '@/components/ui/states';
 import { Stepper } from '@/components/ui/stepper';
 import { Text } from '@/components/ui/text';
 import { toast } from '@/components/ui/toast';
+import { money } from '@/features/shop/bottle-card';
+import { BottleDetail } from '@/features/shop/bottle-detail';
 import { api, errorMessage } from '@/lib/api';
 import { usePrefs } from '@/state/prefs';
 import { useIsSignedIn } from '@/state/session';
 import { colors, fonts, gutter } from '@/theme/tokens';
 
-export default function Product() {
+export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = productById(id);
+  if (product?.bottle) return <BottleDetail product={product} />;
+  return <Product product={product} />;
+}
+
+function Product({ product }: { product: ReturnType<typeof productById> }) {
   const insets = useSafeAreaInsets();
   const signedIn = useIsSignedIn();
   const addToBag = usePrefs((s) => s.addToBag);
@@ -89,7 +96,7 @@ export default function Product() {
             <Text variant="display" accessibilityRole="header">
               {product.name.toUpperCase()}
             </Text>
-            <Text style={styles.price}>${product.price.toLocaleString()}</Text>
+            <Text style={styles.price}>{product.price !== null ? money(product.price) : 'Price at pickup'}</Text>
           </Animated.View>
           <Text style={styles.desc}>{product.description}</Text>
           {product.story ? (
@@ -114,7 +121,7 @@ export default function Product() {
                 <Text variant="label">Quantity (limit {product.limit})</Text>
                 <Stepper value={qty} max={product.limit} onChange={setQty} label="Quantity" />
               </View>
-              <Button label={`Add to bag (${(product.price * qty).toLocaleString()})`} icon={ShoppingBag} onPress={add} full />
+              <Button label={product.price !== null ? `Add to bag · ${money(product.price * qty)}` : 'Add to bag'} icon={ShoppingBag} onPress={add} full />
               <Text variant="small" align="center">
                 Pay when you pick up at the Mercado. Nothing is charged in the app.
               </Text>

@@ -2,33 +2,43 @@
  * The Mercado shop. Purchases are reserve-and-pay-at-pickup (no in-app payment):
  *  - `reserve`  → added to the bag, reserved for pickup at the Mercado with a pickup code
  *  - `request`  → one-of-one pieces: a consultation request the artisans follow up on
- *  - `waitlist` → bottles not yet released: notify-me list
+ *  - `waitlist` → releases that aren't out yet: notify-me list
+ *
+ * Bottles come from the Proximo portfolio feed (see bottles.ts); merch, goods and bespoke
+ * pieces are listed here by hand.
  */
-export type ShopSection = 'merch' | 'goods' | 'bespoke' | 'bottles';
+import { bottleBrands, bottlePrices, bottleRecords, isCollectorBottle, type BottleRecord } from './bottles';
+
+export type ShopSection = 'bottles' | 'merch' | 'goods' | 'bespoke';
 export type ShopAction = 'reserve' | 'request' | 'waitlist';
 
 export const shopSections: { id: ShopSection; name: string; description: string }[] = [
+  { id: 'bottles', name: 'Bottles', description: 'The Proximo portfolio, reserved for pickup' },
   { id: 'merch', name: 'Merch', description: 'Branded apparel & identity' },
   { id: 'goods', name: 'Goods', description: 'Lifestyle & barware' },
   { id: 'bespoke', name: 'Bespoke', description: 'One-of-one & limited editions' },
-  { id: 'bottles', name: 'Bottles', description: 'The festival collection' },
 ];
 
 export type ShopProduct = {
   id: string;
   name: string;
-  price: number;
+  /** Base price in USD; null means it is priced at the Mercado counter. */
+  price: number | null;
+  /** Per-size prices that override `price` (bottles: 750 ml vs 1.75 L). */
+  sizePrices?: Record<string, number>;
   section: ShopSection;
   action: ShopAction;
+  /** Art key (theme/images). Bottles use their own cut-out photography instead. */
   image: string;
   description: string;
   story?: string;
   limit: number;
   sizes?: string[];
-  badge?: 'Limited' | 'One of one' | 'Coming soon';
+  badge?: 'Limited' | 'One of one' | 'Coming soon' | 'Gift set';
+  bottle?: BottleRecord;
 };
 
-export const shopProducts: ShopProduct[] = [
+const handmade: ShopProduct[] = [
   { id: 'merch-tee', name: 'Tequila Town Tee', price: 35, section: 'merch', action: 'reserve', image: 'expAgaveReflection', description: 'Heavyweight festival tee with the stencil wordmark.', limit: 4, sizes: ['S', 'M', 'L', 'XL'] },
   { id: 'merch-hoodie', name: 'Festival Hoodie', price: 65, section: 'merch', action: 'reserve', image: 'expLaCava', description: 'Brushed-fleece hoodie with an embroidered logo.', limit: 2, sizes: ['S', 'M', 'L', 'XL'] },
   { id: 'merch-cap', name: 'Agave Cap', price: 30, section: 'merch', action: 'reserve', image: 'expEspirituTrain', description: 'Adjustable snapback with a woven patch.', limit: 3 },
@@ -74,42 +84,42 @@ export const shopProducts: ShopProduct[] = [
     limit: 1,
     badge: 'Limited',
   },
-  {
-    id: 'bottle-blanco',
-    name: 'Reserve Blanco',
-    price: 85,
-    section: 'bottles',
-    action: 'waitlist',
-    image: 'drinkBlanco',
-    description: 'Festival-edition unaged tequila.',
-    story: 'Crystal clear with bright agave notes, made exclusively for Tequila Town from 100% blue Weber agave harvested at peak maturity.',
-    limit: 1,
-    badge: 'Coming soon',
-  },
-  {
-    id: 'bottle-reposado',
-    name: 'Festival Reposado',
-    price: 120,
-    section: 'bottles',
-    action: 'waitlist',
-    image: 'drinkReposado',
-    description: 'Limited release, eight months in oak.',
-    story: 'Rested in American white oak for eight months, with notes of vanilla, caramel and soft oak. Only 500 bottles produced.',
-    limit: 1,
-    badge: 'Coming soon',
-  },
-  {
-    id: 'bottle-anejo',
-    name: 'Añejo Especial',
-    price: 180,
-    section: 'bottles',
-    action: 'waitlist',
-    image: 'drinkAnejo',
-    description: 'Eighteen months in charred oak.',
-    story: 'Dark chocolate, dried fruit and toasted agave. A sipping añejo for the collection.',
-    limit: 1,
-    badge: 'Coming soon',
-  },
 ];
 
-export const productById = (id: string) => shopProducts.find((p) => p.id === id);
+const bottleProduct = (b: BottleRecord): ShopProduct => {
+  const prices = bottlePrices[b.id] ?? {};
+  const sizePrices = Object.fromEntries(b.sizes.filter((s) => typeof prices[s.label] === 'number').map((s) => [s.label, prices[s.label]]));
+  return {
+    id: b.id,
+    name: b.name,
+    price: null,
+    ...(Object.keys(sizePrices).length ? { sizePrices } : {}),
+    section: 'bottles',
+    action: 'reserve',
+    image: 'bottle',
+    description: b.tagline,
+    ...(b.story ? { story: b.story } : {}),
+    limit: b.gift || isCollectorBottle(b) ? 2 : 6,
+    sizes: b.sizes.map((s) => s.label),
+    ...(b.limited ? { badge: 'Limited' as const } : b.gift ? { badge: 'Gift set' as const } : {}),
+    bottle: b,
+  };
+};
+
+export const bottleProducts: ShopProduct[] = bottleRecords.map(bottleProduct);
+export const shopProducts: ShopProduct[] = [...bottleProducts, ...handmade];
+
+const byId = new Map(shopProducts.map((p) => [p.id, p]));
+export const productById = (id: string) => byId.get(id);
+
+/** Name with the brand for bottles ("Maestro Dobel Blanco"), as receipts and the counter need it. */
+export const fullProductName = (p: ShopProduct) => (p.bottle ? `${bottleBrands[p.bottle.brand].name} ${p.name}` : p.name);
+
+/** What one unit costs in the chosen size, or null when it is priced at pickup. */
+export const priceFor = (p: ShopProduct, size?: string | null): number | null => (size && p.sizePrices?.[size] !== undefined ? p.sizePrices[size] : p.price);
+
+/** Lowest known price across sizes, for "from $X" on cards. */
+export function fromPrice(p: ShopProduct): number | null {
+  const all = [p.price, ...Object.values(p.sizePrices ?? {})].filter((n): n is number => typeof n === 'number');
+  return all.length ? Math.min(...all) : null;
+}

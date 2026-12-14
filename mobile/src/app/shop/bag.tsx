@@ -8,7 +8,7 @@ import Animated, { FadeInDown, LinearTransition, ZoomIn } from 'react-native-rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Order } from '@shared/api';
-import { productById } from '@shared/content/shop';
+import { fullProductName, priceFor, productById } from '@shared/content/shop';
 
 import { Confetti } from '@/components/art/confetti';
 import { SignInGate } from '@/components/sign-in-gate';
@@ -20,6 +20,8 @@ import { EmptyState } from '@/components/ui/states';
 import { Stepper } from '@/components/ui/stepper';
 import { Text } from '@/components/ui/text';
 import { toast } from '@/components/ui/toast';
+import { BottleArt } from '@/features/shop/bottle-art';
+import { money } from '@/features/shop/bottle-card';
 import { PickupCard } from '@/features/shop/pickup-card';
 import { api, errorMessage, isApiError } from '@/lib/api';
 import { qk } from '@/lib/queries';
@@ -39,8 +41,14 @@ export default function Bag() {
   const [placed, setPlaced] = useState<Order | null>(null);
   const [fire, setFire] = useState(0);
 
-  const lines = bag.map((b) => ({ ...b, product: productById(b.productId) })).filter((l) => !!l.product);
-  const total = lines.reduce((n, l) => n + l.product!.price * l.qty, 0);
+  const lines = bag
+    .map((b) => {
+      const product = productById(b.productId);
+      return product ? { ...b, product, unit: priceFor(product, b.size) } : null;
+    })
+    .filter((l) => l !== null);
+  const total = lines.reduce((n, l) => n + (l.unit ?? 0) * l.qty, 0);
+  const atCounter = lines.some((l) => l.unit === null);
 
   const reserve = async () => {
     setBusy(true);
@@ -77,33 +85,42 @@ export default function Bag() {
             <Button label="My reservations" icon={Package} variant="secondary" onPress={() => router.replace('/shop/orders')} full />
           </Animated.View>
         ) : !lines.length ? (
-          <EmptyState art="tileShop" title="Your bag is empty" message="Reserve merch and goods, then pick them up at the Mercado." action={{ label: 'Browse the Mercado', onPress: () => router.replace('/shop') }} />
+          <EmptyState art="tileShop" title="Your bag is empty" message="Reserve bottles, merch and goods, then pick them up at the Mercado." action={{ label: 'Browse the Mercado', onPress: () => router.replace('/shop') }} />
         ) : (
           <>
             {lines.map((l, i) => (
               <Animated.View key={`${l.productId}-${l.size ?? ''}`} entering={FadeInDown.delay(i * 40).springify()} layout={LinearTransition.springify()}>
                 <PrintCard offset={3} contentStyle={styles.line}>
-                  <Image source={artFor(l.product!.image).source} style={styles.img} contentFit="cover" />
+                  {l.product.bottle ? (
+                    <BottleArt bottle={l.product.bottle} size={l.size} style={styles.img} inset={{ top: 6, bottom: 6, side: 4 }} transition={0} />
+                  ) : (
+                    <Image source={artFor(l.product.image).source} style={styles.img} contentFit="cover" />
+                  )}
                   <View style={{ flex: 1, gap: 6 }}>
-                    <Text variant="bodyStrong" numberOfLines={1}>
-                      {l.product!.name}
+                    <Text variant="bodyStrong" numberOfLines={2}>
+                      {fullProductName(l.product)}
                     </Text>
                     <Text variant="small">
-                      {l.size ? `Size ${l.size}, ` : ''}${l.product!.price} each
+                      {[l.size ? (l.product.bottle ? l.size : `Size ${l.size}`) : null, l.unit !== null ? `${money(l.unit)} each` : 'Price at pickup'].filter(Boolean).join(' · ')}
                     </Text>
-                    <Stepper compact value={l.qty} max={l.product!.limit} onChange={(v) => setQty(l.productId, l.size, v)} label={`${l.product!.name} quantity`} />
+                    <Stepper compact value={l.qty} max={l.product.limit} onChange={(v) => setQty(l.productId, l.size, v)} label={`${l.product.name} quantity`} />
                   </View>
                   <View style={{ alignItems: 'flex-end', justifyContent: 'space-between', alignSelf: 'stretch' }}>
-                    <IconButton icon={Trash2} label={`Remove ${l.product!.name}`} size={34} onPress={() => setQty(l.productId, l.size, 0)} />
-                    <Text style={styles.lineTotal}>${(l.product!.price * l.qty).toLocaleString()}</Text>
+                    <IconButton icon={Trash2} label={`Remove ${l.product.name}`} size={34} onPress={() => setQty(l.productId, l.size, 0)} />
+                    {l.unit !== null ? <Text style={styles.lineTotal}>{money(l.unit * l.qty)}</Text> : null}
                   </View>
                 </PrintCard>
               </Animated.View>
             ))}
             <View style={styles.totalRow}>
               <Text variant="subheading">Due at pickup</Text>
-              <Text style={styles.total}>${total.toLocaleString()}</Text>
+              {total > 0 || !atCounter ? <Text style={styles.total}>{money(total)}</Text> : <Text style={styles.totalPending}>At the counter</Text>}
             </View>
+            {atCounter ? (
+              <Text variant="small" style={{ marginTop: -8 }}>
+                {total > 0 ? 'Plus bottle prices, confirmed at the counter.' : 'Bottle prices are confirmed at the counter when you pick up.'} Bring a valid ID: bottles are for guests 21 and over.
+              </Text>
+            ) : null}
             {signedIn ? (
               <>
                 <Button label="Reserve for pickup" icon={ShoppingBag} onPress={reserve} loading={busy} full />
@@ -124,8 +141,9 @@ export default function Bag() {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', gap: 12, padding: 10 },
-  img: { width: 76, height: 76, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.ink },
+  img: { width: 76, height: 76, borderRadius: radii.md, borderWidth: 1.5, borderColor: colors.ink, overflow: 'hidden' },
   lineTotal: { fontFamily: fonts.serifBlack, fontSize: 17, color: colors.ink },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1.5, borderColor: colors.ink, marginTop: 4 },
   total: { fontFamily: fonts.serifBlack, fontSize: 28, color: colors.terracotta },
+  totalPending: { fontFamily: fonts.serifItalic, fontSize: 20, color: colors.terracotta },
 });

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/optimize-assets.mjs",
-    "qr": "node scripts/generate-qr-codes.mjs"
+    "qr": "node scripts/generate-qr-codes.mjs",
+    "bottles": "node scripts/import-bottles.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.4",

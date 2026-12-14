@@ -21,11 +21,27 @@ describe('priceItems', () => {
     expect(total).toBe(35 * 3 + 25 * 2);
   });
 
+  it('reserves bottles by size and leaves unpriced bottles to the counter', () => {
+    const { items, total } = priceItems([
+      { productId: '1800-tequila-blanco', qty: 2, size: '750 ml' },
+      { productId: '1800-tequila-blanco', qty: 1, size: '1.75 L' },
+      { productId: 'goods-tote', qty: 1 },
+    ]);
+    expect(items).toEqual([
+      { productId: '1800-tequila-blanco', name: '1800 Tequila Blanco', qty: 2, size: '750 ml', price: null },
+      { productId: '1800-tequila-blanco', name: '1800 Tequila Blanco', qty: 1, size: '1.75 L', price: null },
+      { productId: 'goods-tote', name: 'Agave Tote', qty: 1, price: 25 },
+    ]);
+    expect(total).toBe(25);
+  });
+
   it.each([
     [[], 'empty'],
     [[{ productId: 'nope', qty: 1 }], 'unknown product'],
     [[{ productId: 'bespoke-jacket', qty: 1 }], 'request-only product'],
-    [[{ productId: 'bottle-blanco', qty: 1 }], 'waitlist product'],
+    [[{ productId: '1800-tequila-blanco', qty: 1 }], 'bottle without a size'],
+    [[{ productId: '1800-tequila-blanco', qty: 1, size: '2 L' }], 'bottle size that does not exist'],
+    [[{ productId: 'dobel-50-extra-anejo-1968', qty: 3, size: '750 ml' }], 'over the collector limit'],
     [[{ productId: 'merch-tee', qty: 1 }], 'missing size'],
     [[{ productId: 'merch-tee', qty: 1, size: 'XXL' }], 'invalid size'],
     [[{ productId: 'goods-tote', qty: 1, size: 'M' }], 'size on unsized product'],
@@ -102,15 +118,16 @@ describe('shop API', () => {
     expect((await call(h, 'GET', '/api/admin/pickup/TT-0000', { headers: ADMIN })).status).toBe(404);
   });
 
-  it('records requests and waitlists idempotently', async () => {
+  it('records requests idempotently', async () => {
     const h = makeHarness();
     const s = await signup(h);
     const r1 = await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'bespoke-jacket', message: 'Size M please' } });
     expect(r1.body).toEqual({ ok: true, kind: 'request' });
     const r2 = await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'bespoke-jacket' } });
     expect(r2.body).toEqual({ ok: true, kind: 'request' });
-    const w = await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'bottle-anejo' } });
-    expect(w.body).toEqual({ ok: true, kind: 'waitlist' });
+    const w = await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'bespoke-folio' } });
+    expect(w.body).toEqual({ ok: true, kind: 'request' });
+    expect((await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: '1800-tequila-blanco' } })).status).toBe(400);
     expect((await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'merch-tee' } })).status).toBe(400);
     expect((await call(h, 'POST', '/api/shop/requests', { token: s.accessToken, body: { productId: 'nope' } })).status).toBe(400);
 

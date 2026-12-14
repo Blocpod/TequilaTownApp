@@ -5,6 +5,7 @@ export * from './content/missions';
 export * from './content/drinks';
 export * from './content/sponsors';
 export * from './content/program';
+export * from './content/bottles';
 export * from './content/shop';
 export * from './content/ritual';
 export * from './content/oracle';

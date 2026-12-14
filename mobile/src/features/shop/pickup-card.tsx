@@ -6,6 +6,7 @@ import type { Order } from '@shared/api';
 import { PrintCard } from '@/components/ui/card';
 import { Tag } from '@/components/ui/chip';
 import { Text } from '@/components/ui/text';
+import { money } from '@/features/shop/bottle-card';
 import { colors, fonts, radii } from '@/theme/tokens';
 
 const statusLook = {
@@ -18,6 +19,7 @@ const statusLook = {
 export function PickupCard({ order, showQr = true }: { order: Order; showQr?: boolean }) {
   const look = statusLook[order.status];
   const live = order.status === 'reserved';
+  const atCounter = order.items.some((it) => it.price === null);
   return (
     <PrintCard background={live ? colors.cardWarm : colors.card} shadowColor={live ? colors.terracotta : colors.ink} contentStyle={styles.card}>
       <View style={styles.head}>
@@ -40,13 +42,18 @@ export function PickupCard({ order, showQr = true }: { order: Order; showQr?: bo
               {it.qty} {it.name}
               {it.size ? ` (${it.size})` : ''}
             </Text>
-            <Text variant="bodyStrong">${(it.price * it.qty).toLocaleString()}</Text>
+            <Text variant="bodyStrong" color={it.price === null ? colors.inkMuted : colors.ink}>{it.price !== null ? money(it.price * it.qty) : 'At pickup'}</Text>
           </View>
         ))}
         <View style={[styles.item, styles.total]}>
           <Text variant="bodyStrong">Due at pickup</Text>
-          <Text style={styles.totalNum}>${order.total.toLocaleString()}</Text>
+          <Text style={styles.totalNum}>{order.total > 0 || !atCounter ? money(order.total) : 'At the counter'}</Text>
         </View>
+        {atCounter && order.total > 0 ? (
+          <Text variant="small" align="right">
+            Plus bottle prices, confirmed at the counter
+          </Text>
+        ) : null}
       </View>
     </PrintCard>
   );

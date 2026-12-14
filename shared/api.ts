@@ -185,7 +185,9 @@ export type Order = {
   id: string;
   pickupCode: string;
   status: 'reserved' | 'picked_up' | 'cancelled';
-  items: { productId: string; name: string; qty: number; size?: string; price: number }[];
+  /** `price` is per unit; null when the item is priced at the Mercado counter (bottles without a set price). */
+  items: { productId: string; name: string; qty: number; size?: string; price: number | null }[];
+  /** Sum of the priced items. Anything priced at pickup is added at the counter. */
   total: number;
   createdAt: string;
 };

@@ -73,7 +73,7 @@ describe('DELETE /api/me', () => {
     const mem = await call<Memory>(h, 'POST', '/api/ai/memories', { token: t, body: { image: JPEG_STUB.toString('base64'), style: 'kodachrome' } });
     expect(mem.status).toBe(201);
     const order = await call<Order>(h, 'POST', '/api/shop/orders', { token: t, body: { items: [{ productId: 'goods-tote', qty: 1 }] } });
-    await call(h, 'POST', '/api/shop/requests', { token: t, body: { productId: 'bottle-reposado', message: 'please' } });
+    await call(h, 'POST', '/api/shop/requests', { token: t, body: { productId: 'bespoke-folio', message: 'please' } });
     await call(h, 'POST', '/api/auth/login', { body: { email: 'leaver@example.com', password: 'wrong-password!' } });
     const second = await call<Session>(h, 'POST', '/api/auth/login', { body: { email: 'leaver@example.com', password: 'agave-fields-42' } });
 

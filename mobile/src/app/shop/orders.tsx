@@ -63,7 +63,7 @@ export default function Orders() {
           keyExtractor={(o) => o.id}
           refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.terracotta} />}
           contentContainerStyle={{ paddingTop: insets.top + 76, paddingHorizontal: gutter, paddingBottom: insets.bottom + 40, gap: 16, flexGrow: 1 }}
-          ListEmptyComponent={<EmptyState art="tileShop" title="No reservations yet" message="Reserve merch in the app and skip the line at the Mercado." action={{ label: 'Browse the Mercado', onPress: () => router.replace('/shop') }} />}
+          ListEmptyComponent={<EmptyState art="tileShop" title="No reservations yet" message="Reserve bottles and merch in the app and skip the line at the Mercado." action={{ label: 'Browse the Mercado', onPress: () => router.replace('/shop') }} />}
           renderItem={({ item, index }) => (
             <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 60).springify()} style={{ gap: 8 }}>
               <PickupCard order={item} />

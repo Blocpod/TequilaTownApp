@@ -1,12 +1,12 @@
 /**
- * The Mercado shop — reserve now, pay at pickup (no payments in-app).
+ * The Mercado shop: reserve now, pay at pickup (no payments in-app).
  *
  *   orders/<userId>              { orders: OrderRecord[] }       (CAS)
  *   pickup/<TT-XXXX>             { userId, orderId }             (onlyIfNew → unique code)
  *   requests/<userId>/<product>  ShopRequestRecord               (idempotent per user/product)
  */
 import type { Order, OrderItemInput, OrdersResponse, ShopRequestResponse } from '../shared/api';
-import { productById, type ShopProduct } from '../shared/content/shop';
+import { fullProductName, priceFor, productById, type ShopProduct } from '../shared/content/shop';
 import type { Ctx, Services } from './context';
 import { ApiError, badRequest, isPlainObject, json, optString, readJson } from './http';
 import { casUpdate, NO_CHANGE } from './store';
@@ -31,7 +31,8 @@ export const toOrder = (o: OrderRecord): Order => ({
   createdAt: o.createdAt,
 });
 
-/** Validates the cart against the catalog and returns priced line items (merged by product+size). */
+/** Validates the cart against the catalog and returns priced line items (merged by product+size).
+ *  Items without a set price (some bottles) carry `price: null` and are rung up at the counter. */
 export function priceItems(raw: unknown): { items: Order['items']; total: number } {
   if (!Array.isArray(raw) || raw.length === 0) throw badRequest('`items` must be a non-empty array', { field: 'items' });
   if (raw.length > MAX_LINES) throw badRequest(`At most ${MAX_LINES} lines per order`, { field: 'items' });
@@ -74,12 +75,12 @@ export function priceItems(raw: unknown): { items: Order['items']; total: number
   }
   const items = [...lines.values()].map((l) => ({
     productId: l.product.id,
-    name: l.product.name,
+    name: fullProductName(l.product),
     qty: l.qty,
     ...(l.size ? { size: l.size } : {}),
-    price: l.product.price,
+    price: priceFor(l.product, l.size),
   }));
-  const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const total = items.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
   return { items, total };
 }
 
